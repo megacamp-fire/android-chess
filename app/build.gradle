@@ -23,6 +23,7 @@ android {
         applicationId "jwtc.android.chess"
         testInstrumentationRunner "jwtc.android.chess.engine.RustEngineInstrumentation"
         minSdkVersion 21
+        vectorDrawables.useSupportLibrary = true
         targetSdkVersion 36
         resourceConfigurations += ['en', 'zh', 'zh-rTW', 'it', 'pt', 'es', 'ru', 'de', 'fr', 'tr', 'ro', 'ar', 'fa', 'nl']
         // place correct redirectScheme~
