@@ -22,11 +22,16 @@ android {
     defaultConfig {
         applicationId "jwtc.android.chess"
         testInstrumentationRunner "jwtc.android.chess.engine.RustEngineInstrumentation"
-        minSdkVersion 24
+        minSdkVersion 21
         targetSdkVersion 36
         resourceConfigurations += ['en', 'zh', 'zh-rTW', 'it', 'pt', 'es', 'ru', 'de', 'fr', 'tr', 'ro', 'ar', 'fa', 'nl']
         // place correct redirectScheme~
         manifestPlaceholders = [appAuthRedirectScheme: 'jwtc.android.chess']
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+        coreLibraryDesugaringEnabled true
     }
     buildTypes {
         release {
@@ -61,6 +66,7 @@ android {
 }
 
 dependencies {
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
     implementation 'com.google.android.material:material:1.13.0'
     implementation 'androidx.mediarouter:mediarouter:1.8.1'
     implementation 'com.google.android.flexbox:flexbox:3.0.0'

@@ -7,7 +7,6 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputConnectionWrapper;
 import android.view.inputmethod.InputMethodManager;
-import android.view.inputmethod.TextAttribute;
 import androidx.appcompat.widget.AppCompatEditText;
 import java.util.function.Consumer;
 import jwtc.android.chess.R;
@@ -61,7 +60,12 @@ final class MoveEntryField extends AppCompatEditText {
         }
         setError(null);
         if (hasFocus()) {
-            getContext().getSystemService(InputMethodManager.class).restartInput(this);
+            InputMethodManager inputMethodManager =
+                    (InputMethodManager)
+                            getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (inputMethodManager != null) {
+                inputMethodManager.restartInput(this);
+            }
         }
     }
 
@@ -86,35 +90,13 @@ final class MoveEntryField extends AppCompatEditText {
             }
 
             @Override
-            public boolean commitText(CharSequence text, int cursor, TextAttribute attribute) {
-                return isCurrent() && committed(text, super.commitText(text, cursor, attribute));
-            }
-
-            @Override
             public boolean setComposingText(CharSequence text, int cursor) {
                 return isCurrent() && super.setComposingText(text, cursor);
             }
 
             @Override
-            public boolean setComposingText(
-                    CharSequence text, int cursor, TextAttribute attribute) {
-                return isCurrent() && super.setComposingText(text, cursor, attribute);
-            }
-
-            @Override
             public boolean setComposingRegion(int start, int end) {
                 return isCurrent() && super.setComposingRegion(start, end);
-            }
-
-            @Override
-            public boolean setComposingRegion(int start, int end, TextAttribute attribute) {
-                return isCurrent() && super.setComposingRegion(start, end, attribute);
-            }
-
-            @Override
-            public boolean replaceText(
-                    int start, int end, CharSequence text, int cursor, TextAttribute attribute) {
-                return isCurrent() && super.replaceText(start, end, text, cursor, attribute);
             }
 
             @Override

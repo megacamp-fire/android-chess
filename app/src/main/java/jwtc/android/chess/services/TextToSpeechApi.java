@@ -4,8 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.os.Build;
 import android.os.Handler;
-import android.os.LocaleList;
 import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
@@ -13,7 +13,7 @@ import android.speech.tts.Voice;
 import android.util.Log;
 import androidx.annotation.Nullable;
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -35,7 +35,7 @@ public class TextToSpeechApi {
     private final SpeechQueue speechQueue = new SpeechQueue();
     private SharedPreferences prefs;
     private final InitStateListener initStateListener;
-    private final LocaleList appLocales;
+    private final List<Locale> appLocales;
     private Locale selectedLocale = Locale.US;
     protected float speechRate = 1.0f;
     protected float speechPitch = 1.0f;
@@ -55,7 +55,7 @@ public class TextToSpeechApi {
         this.context = context;
         this.initStateListener = initStateListener;
         textToSpeech = null;
-        appLocales = context.getResources().getConfiguration().getLocales();
+        appLocales = AppLocales.from(context.getResources().getConfiguration());
     }
 
     public int setDefaults() {
@@ -238,9 +238,17 @@ public class TextToSpeechApi {
             }
         }
 
-        filteredVoices.sort(
-                Comparator.comparing((Voice voice) -> voice.getLocale().toLanguageTag())
-                        .thenComparing(Voice::getName));
+        Collections.sort(
+                filteredVoices,
+                (first, second) -> {
+                    int localeOrder =
+                            first.getLocale()
+                                    .toLanguageTag()
+                                    .compareTo(second.getLocale().toLanguageTag());
+                    return localeOrder != 0
+                            ? localeOrder
+                            : first.getName().compareTo(second.getName());
+                });
         return filteredVoices;
     }
 
@@ -431,8 +439,28 @@ public class TextToSpeechApi {
 
     public Resources getLocalizedResources() {
         Configuration configuration = new Configuration(context.getResources().getConfiguration());
-        configuration.setLocales(new LocaleList(selectedLocale));
+        configuration.setLocale(selectedLocale);
         return context.createConfigurationContext(configuration).getResources();
+    }
+
+    private static final class AppLocales {
+        private static List<Locale> from(Configuration configuration) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                return Api24.locales(configuration);
+            }
+            return Collections.singletonList(configuration.locale);
+        }
+
+        private static final class Api24 {
+            private static List<Locale> locales(Configuration configuration) {
+                List<Locale> locales = new ArrayList<>();
+                android.os.LocaleList available = configuration.getLocales();
+                for (int i = 0; i < available.size(); i++) {
+                    locales.add(available.get(i));
+                }
+                return locales;
+            }
+        }
     }
 
     private void ensureInitialized() {

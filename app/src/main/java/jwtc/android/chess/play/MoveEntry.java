@@ -1,5 +1,6 @@
 package jwtc.android.chess.play;
 
+import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.view.View;
@@ -7,10 +8,10 @@ import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 import android.view.inputmethod.InputMethodSubtype;
 import android.widget.LinearLayout;
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.stream.Stream;
 import jwtc.android.chess.R;
 import jwtc.android.chess.activities.ChessBoardActivity;
 import jwtc.android.chess.helpers.ChessAlertDialogBuilder;
@@ -84,18 +85,16 @@ public final class MoveEntry {
         if (reviewingMove || !available || field.getVisibility() != View.VISIBLE) {
             return;
         }
-        if (inputLocales()
-                .anyMatch(
-                        locale ->
-                                GameCommand.parse(
-                                                text,
-                                                inputResources(locale)
-                                                        .getString(R.string.game_command_time))
-                                        == GameCommand.TIME)) {
-            field.setError(null);
-            field.resetConnection(true);
-            activity.announceTime();
-            return;
+        for (Locale locale : inputLocales()) {
+            if (GameCommand.parse(
+                            text,
+                            inputResources(locale).getString(R.string.game_command_time))
+                    == GameCommand.TIME) {
+                field.setError(null);
+                field.resetConnection(true);
+                activity.announceTime();
+                return;
+            }
         }
         if (!canApplyMoveEntry()) {
             field.setError(activity.getString(R.string.move_entry_wrong_turn));
@@ -220,24 +219,33 @@ public final class MoveEntry {
     }
 
     private DictatedMove parseMoveEntry(String text) {
-        return DictatedMove.parseUnambiguous(
-                text, inputLocales().map(this::moveEntryVocabulary).iterator());
+        List<DictatedMove.Vocabulary> vocabularies = new ArrayList<>();
+        for (Locale locale : inputLocales()) {
+            vocabularies.add(moveEntryVocabulary(locale));
+        }
+        return DictatedMove.parseUnambiguous(text, vocabularies.iterator());
     }
 
-    private Stream<Locale> inputLocales() {
+    private List<Locale> inputLocales() {
+        InputMethodManager inputMethodManager =
+                (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
         InputMethodSubtype keyboard =
-                activity.getSystemService(InputMethodManager.class).getCurrentInputMethodSubtype();
-        String languageTag = keyboard == null ? "" : keyboard.getLanguageTag();
-        if (keyboard != null && languageTag.isEmpty()) {
-            languageTag = keyboard.getLocale().replace('_', '-');
-        }
+                inputMethodManager == null
+                        ? null
+                        : inputMethodManager.getCurrentInputMethodSubtype();
+        String languageTag = keyboard == null ? "" : keyboard.getLocale().replace('_', '-');
         Locale locale = Locale.forLanguageTag(languageTag);
         if (!locale.getLanguage().isEmpty()) {
-            return Stream.of(locale);
+            return java.util.Collections.singletonList(locale);
         }
         // Some keyboards expose no subtype language in handwriting mode.
-        return Arrays.stream(activity.getResources().getStringArray(R.array.move_input_languages))
-                .map(Locale::forLanguageTag);
+        List<Locale> locales = new ArrayList<>();
+        String[] languageTags =
+                activity.getResources().getStringArray(R.array.move_input_languages);
+        for (String language : languageTags) {
+            locales.add(Locale.forLanguageTag(language));
+        }
+        return locales;
     }
 
     private Resources inputResources(Locale locale) {

@@ -4,8 +4,11 @@ import android.content.res.Resources;
 import android.icu.text.MeasureFormat;
 import android.icu.util.Measure;
 import android.icu.util.MeasureUnit;
+import android.os.Build;
+import android.text.format.DateUtils;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import jwtc.android.chess.R;
 import jwtc.chess.board.BoardConstants;
 
@@ -34,19 +37,32 @@ public final class ClockSpeech {
 
     private static String duration(Resources resources, long millis) {
         long[] parts = durationParts(millis);
-        MeasureUnit[] units = {MeasureUnit.HOUR, MeasureUnit.MINUTE, MeasureUnit.SECOND};
-        List<Measure> measures = new ArrayList<>();
-        for (int i = 0; i < parts.length; i++) {
-            if (parts[i] != 0) {
-                measures.add(new Measure(parts[i], units[i]));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            return Api24.duration(resources, parts);
+        }
+        long seconds = parts[0] * 3600 + parts[1] * 60 + parts[2];
+        return DateUtils.formatElapsedTime(seconds);
+    }
+
+    private static final class Api24 {
+        private static String duration(Resources resources, long[] parts) {
+            MeasureUnit[] units = {MeasureUnit.HOUR, MeasureUnit.MINUTE, MeasureUnit.SECOND};
+            List<Measure> measures = new ArrayList<>();
+            for (int i = 0; i < parts.length; i++) {
+                if (parts[i] != 0) {
+                    measures.add(new Measure(parts[i], units[i]));
+                }
             }
+            if (measures.isEmpty()) {
+                measures.add(new Measure(0, MeasureUnit.SECOND));
+            }
+            return MeasureFormat.getInstance(
+                            locale(resources), MeasureFormat.FormatWidth.WIDE)
+                    .formatMeasures(measures.toArray(new Measure[0]));
         }
-        if (measures.isEmpty()) {
-            measures.add(new Measure(0, MeasureUnit.SECOND));
+
+        private static Locale locale(Resources resources) {
+            return resources.getConfiguration().getLocales().get(0);
         }
-        return MeasureFormat.getInstance(
-                        resources.getConfiguration().getLocales().get(0),
-                        MeasureFormat.FormatWidth.WIDE)
-                .formatMeasures(measures.toArray(new Measure[0]));
     }
 }

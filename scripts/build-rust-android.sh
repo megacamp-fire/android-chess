@@ -14,7 +14,7 @@ esac
 for spec in 'arm64-v8a:aarch64-linux-android:aarch64-linux-android' 'armeabi-v7a:armv7-linux-androideabi:armv7a-linux-androideabi' 'x86:i686-linux-android:i686-linux-android' 'x86_64:x86_64-linux-android:x86_64-linux-android'; do
   IFS=: read -r abi target clang <<< "$spec"
   key="$(echo "$target" | tr '[:lower:]-' '[:upper:]_')"
-  env "CARGO_TARGET_${key}_LINKER=$ndk/toolchains/llvm/prebuilt/$host/bin/${clang}24-clang" \
+  env "CARGO_TARGET_${key}_LINKER=$ndk/toolchains/llvm/prebuilt/$host/bin/${clang}21-clang" \
     "$cargo" build --manifest-path "$root/native/rust/Cargo.toml" --locked --release --target "$target" -p rust-chess-bridge
   mkdir -p "$root/native/rust/target/android/$abi"
   cp "$root/native/rust/target/$target/release/librust_chess_bridge.a" "$root/native/rust/target/android/$abi/"
